@@ -12,6 +12,7 @@ import { cmdTest } from "./cli/test";
 import { cmdFire } from "./cli/fire";
 import { cmdChallenge } from "./cli/challenge";
 import { cmdSounds } from "./cli/sounds";
+import { cmdRefresh } from "./cli/refresh";
 
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
@@ -53,6 +54,8 @@ async function main(): Promise<number> {
       return cmdLogs(rest[0]);
     case "sounds":
       return cmdSounds(rest);
+    case "refresh":
+      return cmdRefresh();
     case "fire":
       return cmdFire(rest);
     case "challenge":

@@ -5,6 +5,14 @@ All notable changes to alrm00r are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-05-03
+
+### Fixed
+- Plists no longer break on `brew upgrade`. The plist generator was baking `process.execPath` into `ProgramArguments`, which on brew-installed binaries resolves to the version-specific Cellar path (e.g. `/opt/homebrew/Cellar/alrm00r/0.1.2/bin/alrm00r`). Every `brew upgrade` deletes the old Cellar, leaving plists pointing at a dead binary and silently breaking all scheduled alarms. Fix: prefer `Bun.which("alrm00r")` (the brew symlink at `/opt/homebrew/bin/alrm00r`) which survives upgrades. Falls back to `process.execPath` when alrm00r isn't on PATH yet.
+
+### Added
+- `alrm00r refresh` subcommand. Re-writes every alarm's plist with the current binary path. Idempotent. Run once after `brew upgrade` (or after moving the binary) to migrate plists baked by older versions.
+
 ## [0.1.2] - 2026-05-03
 
 ### Fixed
@@ -29,6 +37,7 @@ Initial release.
 - State persists in `~/.alrm00r/`: `alarms.json`, `config.json`, `logs.json` (NDJSON, append-only). Plist files at `~/Library/LaunchAgents/dev.elpabl0.alrm00r.<id>.plist`.
 - `bun build --compile` + adhoc resign in CI to work around the macOS 26 (Tahoe) Mach-O signature loader. Brew tap formula auto-published on tag push.
 
+[0.1.3]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.3
 [0.1.2]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.2
 [0.1.1]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.1
 [0.1.0]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.0

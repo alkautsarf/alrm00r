@@ -20,6 +20,8 @@ COMMANDS
   logs [<id>]                    fire/dismiss history
   sounds                         list / preview / import / remove sounds
                                   (sounds add <path>, sounds remove <name>)
+  refresh                        re-write all plists with current binary path
+                                  (run after brew upgrade alrm00r)
   fire <id>                      (internal) launchd entrypoint
   challenge <id>                 (internal) typing challenge TUI
   --version, -v                  print version

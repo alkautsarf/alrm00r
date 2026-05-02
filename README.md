@@ -23,6 +23,16 @@ brew install tmux                 # required
 brew install switchaudio-osx      # recommended: see notes below
 ```
 
+### Upgrading
+
+After `brew upgrade alrm00r`, plists scheduled by versions before v0.1.3 may point at the deleted Cellar path. Run once to migrate:
+
+```bash
+alrm00r refresh
+```
+
+v0.1.3+ schedules use the brew symlink and survive upgrades automatically; `refresh` is only needed once after upgrading from older versions.
+
 ### Curl (no brew)
 
 ```bash
