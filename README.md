@@ -68,7 +68,7 @@ launchd schedules → fires `alrm00r fire <id>`
   ↓
 volume → 100, output → speakers
   ↓
-discovers tmux session, opens popup: tmux display-popup -E `alrm00r challenge <id>`
+picks the human-terminal tmux client (ghostty/kitty/iTerm/etc.), opens popup via `tmux display-popup -E -c <client>` running `alrm00r challenge <id>`
   ↓
 audio loops (afplay) until silence flag exists
   ↓

@@ -5,6 +5,11 @@ All notable changes to alrm00r are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-05-03
+
+### Fixed
+- Popup now reliably opens on the human user's terminal even when other tmux clients are attached (e.g., automation bash sessions). Previously the daemon targeted the popup at the session name (`-t main`), which let tmux pick whichever client had the most recent activity — often an automation client that masked the user's terminal. The popup process spawned correctly but rendered to a client the user wasn't watching, leaving an undismissable audio loop. Now the daemon enumerates attached clients via `tmux list-clients`, prefers human-terminal types (ghostty, kitty, iTerm, alacritty, wezterm, warp, hyper) ranked by recent activity, and targets via `-c <client>` for client-specific delivery. Falls back to `-t <session>` only when no clients are reachable. Spawn decisions are logged to `~/.alrm00r/spawn-debug.log` for future debugging.
+
 ## [0.1.1] - 2026-05-02
 
 ### Fixed
@@ -24,5 +29,6 @@ Initial release.
 - State persists in `~/.alrm00r/`: `alarms.json`, `config.json`, `logs.json` (NDJSON, append-only). Plist files at `~/Library/LaunchAgents/dev.elpabl0.alrm00r.<id>.plist`.
 - `bun build --compile` + adhoc resign in CI to work around the macOS 26 (Tahoe) Mach-O signature loader. Brew tap formula auto-published on tag push.
 
+[0.1.2]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.2
 [0.1.1]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.1
 [0.1.0]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.0
