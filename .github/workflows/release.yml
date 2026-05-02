@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-14
+            target: darwin-arm64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - run: bun install
+
+      - name: Compile binary
+        run: |
+          bun build --compile src/index.tsx --outfile alrm00r-${{ matrix.target }}
+
+      # bun --compile emits a malformed code signature that macOS 26's stricter
+      # mach-o loader rejects with "code signature error 4" → SIGKILL on launch.
+      # Strip and re-sign adhoc so the binary loads on Tahoe.
+      - name: Fix bun --compile code signature (macOS)
+        if: contains(matrix.target, 'darwin')
+        run: |
+          codesign --remove-signature alrm00r-${{ matrix.target }} || true
+          codesign --force --sign - alrm00r-${{ matrix.target }}
+
+      - name: Smoke test
+        if: contains(matrix.target, 'darwin')
+        run: ./alrm00r-${{ matrix.target }} --version
+
+      - name: Create tarball (binary + bundled sounds)
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          tar -czf alrm00r-${TAG}-${{ matrix.target }}.tar.gz \
+            alrm00r-${{ matrix.target }} \
+            sounds/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrm00r-${{ matrix.target }}
+          path: alrm00r-v*-${{ matrix.target }}.tar.gz
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --generate-notes \
+            alrm00r-${TAG}-*.tar.gz
+
+  update-tap:
+    needs: release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Update Homebrew formula
+        env:
+          GH_TOKEN: ${{ secrets.TAP_TOKEN }}
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          VERSION=${TAG#v}
+
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "alrm00r-${TAG}-darwin-arm64.tar.gz"
+          SHA256_DARWIN=$(shasum -a 256 alrm00r-${TAG}-darwin-arm64.tar.gz | cut -d' ' -f1)
+
+          git clone https://x-access-token:${GH_TOKEN}@github.com/alkautsarf/homebrew-tap.git tap
+          cd tap
+
+          cat > Formula/alrm00r.rb << EOF
+          class Alrm00r < Formula
+            desc "Terminal alarm app for heavy sleepers, typing challenge to dismiss"
+            homepage "https://github.com/alkautsarf/alrm00r"
+            version "${VERSION}"
+
+            depends_on "tmux"
+            depends_on "switchaudio-osx" => :recommended
+
+            on_macos do
+              on_arm do
+                url "https://github.com/alkautsarf/alrm00r/releases/download/${TAG}/alrm00r-${TAG}-darwin-arm64.tar.gz"
+                sha256 "${SHA256_DARWIN}"
+              end
+            end
+
+            def install
+              if OS.mac? && Hardware::CPU.arm?
+                bin.install "alrm00r-darwin-arm64" => "alrm00r"
+              end
+              pkgshare.install Dir["sounds/*"] if Dir.exist?("sounds")
+            end
+
+            test do
+              assert_predicate bin/"alrm00r", :executable?
+              system bin/"alrm00r", "--version"
+            end
+          end
+          EOF
+
+          sed -i 's/^          //' Formula/alrm00r.rb
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/alrm00r.rb
+          git commit -m "chore: bump alrm00r to ${VERSION}"
+          git push
