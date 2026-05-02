@@ -5,6 +5,11 @@ All notable changes to alrm00r are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-05-02
+
+### Fixed
+- Bundled `fire-alarm` sound is now discoverable when installed via the brew tap. The formula installs sounds into `<prefix>/share/alrm00r/sounds/` (matching the runtime resolver), and the resolver also falls back to `<prefix>/share/alrm00r/` for layouts that drop the `sounds/` subdir.
+
 ## [0.1.0] - 2026-05-02
 
 Initial release.
@@ -19,4 +24,5 @@ Initial release.
 - State persists in `~/.alrm00r/`: `alarms.json`, `config.json`, `logs.json` (NDJSON, append-only). Plist files at `~/Library/LaunchAgents/dev.elpabl0.alrm00r.<id>.plist`.
 - `bun build --compile` + adhoc resign in CI to work around the macOS 26 (Tahoe) Mach-O signature loader. Brew tap formula auto-published on tag push.
 
+[0.1.1]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.1
 [0.1.0]: https://github.com/alkautsarf/alrm00r/releases/tag/v0.1.0

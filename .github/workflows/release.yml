@@ -117,7 +117,7 @@ jobs:
               if OS.mac? && Hardware::CPU.arm?
                 bin.install "alrm00r-darwin-arm64" => "alrm00r"
               end
-              pkgshare.install Dir["sounds/*"] if Dir.exist?("sounds")
+              (pkgshare/"sounds").install Dir["sounds/*"] if Dir.exist?("sounds")
             end
 
             test do

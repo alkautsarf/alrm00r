@@ -13,9 +13,11 @@ function devSoundsDir(): string {
 
 function brewPrefixCandidates(): string[] {
   const out: string[] = [];
-  if (process.env.HOMEBREW_PREFIX) out.push(`${process.env.HOMEBREW_PREFIX}/share/alrm00r/sounds`);
-  out.push("/opt/homebrew/share/alrm00r/sounds");
-  out.push("/usr/local/share/alrm00r/sounds");
+  const prefixes = [process.env.HOMEBREW_PREFIX, "/opt/homebrew", "/usr/local"].filter(Boolean) as string[];
+  for (const prefix of prefixes) {
+    out.push(`${prefix}/share/alrm00r/sounds`);
+    out.push(`${prefix}/share/alrm00r`);
+  }
   return out;
 }
 
